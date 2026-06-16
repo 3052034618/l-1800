@@ -175,6 +175,8 @@ def batch_delete():
 def parse_nearby_query():
     if request.method == 'POST' and request.is_json:
         data = request.get_json()
+        has_lat = 'lat' in data
+        has_lng = 'lng' in data
         return NearbyQuery(
             lat=data.get('lat', 0),
             lng=data.get('lng', 0),
@@ -183,7 +185,9 @@ def parse_nearby_query():
             page=data.get('page', 1),
             sort_by=data.get('sort_by', 'distance'),
             ascending=data.get('ascending', True)
-        )
+        ), has_lat and has_lng
+    has_lat = 'lat' in request.args
+    has_lng = 'lng' in request.args
     return NearbyQuery(
         lat=float(request.args.get('lat', 0)),
         lng=float(request.args.get('lng', 0)),
@@ -192,14 +196,14 @@ def parse_nearby_query():
         page=int(request.args.get('page', 1)),
         sort_by=request.args.get('sort_by', 'distance'),
         ascending=request.args.get('ascending', 'true').lower() != 'false'
-    )
+    ), has_lat and has_lng
 
 
 @app.route('/api/query/nearby', methods=['GET', 'POST'])
 def query_nearby():
     try:
-        query = parse_nearby_query()
-        if query.lat == 0 and query.lng == 0:
+        query, has_coords = parse_nearby_query()
+        if not has_coords:
             return error_response("lat and lng are required")
 
         result = svc.query_nearby(query)
@@ -284,25 +288,29 @@ def query_rect():
 def parse_nearest_query():
     if request.method == 'POST' and request.is_json:
         data = request.get_json()
+        has_lat = 'lat' in data
+        has_lng = 'lng' in data
         return NearestQuery(
             lat=data.get('lat', 0),
             lng=data.get('lng', 0),
             k=data.get('k', 1),
             max_radius_km=data.get('max_radius_km', 10.0)
-        )
+        ), has_lat and has_lng
+    has_lat = 'lat' in request.args
+    has_lng = 'lng' in request.args
     return NearestQuery(
         lat=float(request.args.get('lat', 0)),
         lng=float(request.args.get('lng', 0)),
         k=int(request.args.get('k', 1)),
         max_radius_km=float(request.args.get('max_radius_km', 10.0))
-    )
+    ), has_lat and has_lng
 
 
 @app.route('/api/query/nearest', methods=['GET', 'POST'])
 def query_nearest():
     try:
-        query = parse_nearest_query()
-        if query.lat == 0 and query.lng == 0:
+        query, has_coords = parse_nearest_query()
+        if not has_coords:
             return error_response("lat and lng are required")
 
         results = svc.query_nearest(query)

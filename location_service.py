@@ -106,6 +106,10 @@ class LocationService:
     def update_location(self, loc: Location) -> None:
         if loc is None or loc.id == "":
             raise ValueError("location and id cannot be None")
+        if loc.lat < -90 or loc.lat > 90:
+            raise ValueError(f"latitude must be between -90 and 90, got {loc.lat}")
+        if loc.lng < -180 or loc.lng > 180:
+            raise ValueError(f"longitude must be between -180 and 180, got {loc.lng}")
 
         if loc.updated_at == 0:
             loc.updated_at = int(time.time_ns())

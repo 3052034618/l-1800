@@ -68,9 +68,7 @@ class SpatialIndex:
 
             return self._add_locked(obj)
 
-    def _add_locked(self, obj: LocationObject) -> None:
-        self._object_store[obj.id] = obj
-
+    def _insert_into_grids_locked(self, obj: LocationObject) -> None:
         for p in self._precisions:
             hash_str = gh.encode(obj.lat, obj.lng, p)
             grid = self._grids[p]
@@ -78,12 +76,19 @@ class SpatialIndex:
                 grid[hash_str] = {}
             grid[hash_str][obj.id] = obj
 
+    def _add_locked(self, obj: LocationObject) -> None:
+        self._object_store[obj.id] = obj
+        self._insert_into_grids_locked(obj)
         self._stats.total_objects += 1
         self._stats.update_count += 1
 
     def update(self, obj: LocationObject) -> None:
         if obj is None or obj.id == "":
             raise ValueError(f"Invalid location object: {obj}")
+        if obj.lat < -90 or obj.lat > 90:
+            raise ValueError(f"Invalid latitude: {obj.lat}, must be between -90 and 90")
+        if obj.lng < -180 or obj.lng > 180:
+            raise ValueError(f"Invalid longitude: {obj.lng}, must be between -180 and 180")
 
         with self._lock:
             if obj.id not in self._object_store:
@@ -96,9 +101,11 @@ class SpatialIndex:
 
         if old_obj.lat != obj.lat or old_obj.lng != obj.lng:
             self._remove_from_grids_locked(old_obj)
-            return self._add_locked(obj)
+            self._object_store[obj.id] = obj
+            self._insert_into_grids_locked(obj)
+        else:
+            self._object_store[obj.id] = obj
 
-        self._object_store[obj.id] = obj
         self._stats.update_count += 1
 
     def remove(self, obj_id: str) -> None:

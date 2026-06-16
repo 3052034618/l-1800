@@ -354,12 +354,12 @@ func TestSpatialIndex_MovingObject(t *testing.T) {
 func TestSpatialIndex_LargeDataset(t *testing.T) {
 	idx := NewSpatialIndex()
 
-	rand.Seed(42)
+	r := rand.New(rand.NewSource(42))
 	centerLat, centerLng := 39.9042, 116.4074
 
 	for i := 0; i < 1000; i++ {
-		lat := centerLat + (rand.Float64()-0.5)*0.2
-		lng := centerLng + (rand.Float64()-0.5)*0.2
+		lat := centerLat + (r.Float64()-0.5)*0.2
+		lng := centerLng + (r.Float64()-0.5)*0.2
 		idx.Add(&LocationObject{
 			ID:  string(rune('A'+i%26)) + string(rune('A'+i/26%26)) + string(rune('0'+i%10)),
 			Lat: lat,
@@ -386,6 +386,7 @@ func TestSpatialIndex_LargeDataset(t *testing.T) {
 		t.Fatalf("Query error: %v", err)
 	}
 
+	stats = idx.Stats()
 	t.Logf("Query returned %d/%d results in %v", len(results), total, elapsed)
 	t.Logf("Grid query reduction: %.2f%%", stats.GridQueryReduction*100)
 

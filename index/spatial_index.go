@@ -91,9 +91,7 @@ func (si *SpatialIndex) Add(obj *LocationObject) error {
 	return si.addLocked(obj)
 }
 
-func (si *SpatialIndex) addLocked(obj *LocationObject) error {
-	si.objectStore[obj.ID] = obj
-
+func (si *SpatialIndex) insertIntoGridsLocked(obj *LocationObject) {
 	for _, p := range si.precisions {
 		hash := geohash.Encode(obj.Lat, obj.Lng, p)
 		grid, ok := si.grids[p]
@@ -106,7 +104,11 @@ func (si *SpatialIndex) addLocked(obj *LocationObject) error {
 		}
 		grid[hash][obj.ID] = obj
 	}
+}
 
+func (si *SpatialIndex) addLocked(obj *LocationObject) error {
+	si.objectStore[obj.ID] = obj
+	si.insertIntoGridsLocked(obj)
 	si.stat.TotalObjects++
 	si.stat.UpdateCount++
 	return nil
@@ -115,6 +117,9 @@ func (si *SpatialIndex) addLocked(obj *LocationObject) error {
 func (si *SpatialIndex) Update(obj *LocationObject) error {
 	if obj == nil || obj.ID == "" {
 		return fmt.Errorf("invalid location object: %v", obj)
+	}
+	if obj.Lat < -90 || obj.Lat > 90 || obj.Lng < -180 || obj.Lng > 180 {
+		return fmt.Errorf("invalid coordinates: lat=%f, lng=%f", obj.Lat, obj.Lng)
 	}
 
 	si.mu.Lock()
@@ -132,10 +137,12 @@ func (si *SpatialIndex) updateLocked(obj *LocationObject) error {
 
 	if oldObj.Lat != obj.Lat || oldObj.Lng != obj.Lng {
 		si.removeFromGridsLocked(oldObj)
-		return si.addLocked(obj)
+		si.objectStore[obj.ID] = obj
+		si.insertIntoGridsLocked(obj)
+	} else {
+		si.objectStore[obj.ID] = obj
 	}
 
-	si.objectStore[obj.ID] = obj
 	si.stat.UpdateCount++
 	return nil
 }

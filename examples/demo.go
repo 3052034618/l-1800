@@ -16,16 +16,16 @@ func main() {
 	fmt.Println()
 
 	svc := service.NewLocationService()
+	r := rand.New(rand.NewSource(time.Now().UnixNano()))
 
 	centerLat, centerLng := 39.9042, 116.4074
 	fmt.Printf("1. 生成测试数据 (以北京 %.4f, %.4f 为中心)...\n", centerLat, centerLng)
 
-	rand.Seed(time.Now().UnixNano())
 	locations := make([]*service.Location, 1000)
 
 	for i := 0; i < 1000; i++ {
-		lat := centerLat + (rand.Float64()-0.5)*0.2
-		lng := centerLng + (rand.Float64()-0.5)*0.2
+		lat := centerLat + (r.Float64()-0.5)*0.2
+		lng := centerLng + (r.Float64()-0.5)*0.2
 
 		locationType := "point_of_interest"
 		if i%3 == 0 {

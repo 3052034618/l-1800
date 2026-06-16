@@ -99,28 +99,88 @@ func (h *Handler) ListLocations(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) QueryNearby(w http.ResponseWriter, r *http.Request) {
 	query := service.NearbyQuery{}
+	hasLat := false
+	hasLng := false
 
-	if err := json.NewDecoder(r.Body).Decode(&query); err != nil {
-		lat, _ := strconv.ParseFloat(r.URL.Query().Get("lat"), 64)
-		lng, _ := strconv.ParseFloat(r.URL.Query().Get("lng"), 64)
-		radius, _ := strconv.ParseFloat(r.URL.Query().Get("radius_km"), 64)
-		limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
-		sortBy := r.URL.Query().Get("sort_by")
-		ascending := r.URL.Query().Get("ascending") != "false"
-
-		query = service.NearbyQuery{
-			Lat:       lat,
-			Lng:       lng,
-			RadiusKm:  radius,
-			Limit:     limit,
-			Page:      page,
-			SortBy:    sortBy,
-			Ascending: ascending,
+	if r.Method == http.MethodPost {
+		type nearbyReq struct {
+			Lat       *float64 `json:"lat"`
+			Lng       *float64 `json:"lng"`
+			RadiusKm  *float64 `json:"radius_km"`
+			Limit     *int     `json:"limit"`
+			Page      *int     `json:"page"`
+			SortBy    *string  `json:"sort_by"`
+			Ascending *bool    `json:"ascending"`
+		}
+		var req nearbyReq
+		if err := json.NewDecoder(r.Body).Decode(&req); err == nil {
+			if req.Lat != nil {
+				query.Lat = *req.Lat
+				hasLat = true
+			}
+			if req.Lng != nil {
+				query.Lng = *req.Lng
+				hasLng = true
+			}
+			if req.RadiusKm != nil {
+				query.RadiusKm = *req.RadiusKm
+			}
+			if req.Limit != nil {
+				query.Limit = *req.Limit
+			}
+			if req.Page != nil {
+				query.Page = *req.Page
+			}
+			if req.SortBy != nil {
+				query.SortBy = *req.SortBy
+			}
+			if req.Ascending != nil {
+				query.Ascending = *req.Ascending
+			}
 		}
 	}
 
-	if query.Lat == 0 && query.Lng == 0 {
+	if !hasLat {
+		if v := r.URL.Query().Get("lat"); v != "" {
+			if f, err := strconv.ParseFloat(v, 64); err == nil {
+				query.Lat = f
+				hasLat = true
+			}
+		}
+	}
+	if !hasLng {
+		if v := r.URL.Query().Get("lng"); v != "" {
+			if f, err := strconv.ParseFloat(v, 64); err == nil {
+				query.Lng = f
+				hasLng = true
+			}
+		}
+	}
+	if query.RadiusKm == 0 {
+		if v := r.URL.Query().Get("radius_km"); v != "" {
+			query.RadiusKm, _ = strconv.ParseFloat(v, 64)
+		}
+	}
+	if query.Limit == 0 {
+		if v := r.URL.Query().Get("limit"); v != "" {
+			query.Limit, _ = strconv.Atoi(v)
+		}
+	}
+	if query.Page == 0 {
+		if v := r.URL.Query().Get("page"); v != "" {
+			query.Page, _ = strconv.Atoi(v)
+		}
+	}
+	if query.SortBy == "" {
+		query.SortBy = r.URL.Query().Get("sort_by")
+	}
+	if !query.Ascending {
+		if v := r.URL.Query().Get("ascending"); v != "false" {
+			query.Ascending = true
+		}
+	}
+
+	if !hasLat || !hasLng {
 		writeError(w, http.StatusBadRequest, "lat and lng are required")
 		return
 	}
@@ -170,22 +230,63 @@ func (h *Handler) QueryRect(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) QueryNearest(w http.ResponseWriter, r *http.Request) {
 	query := service.NearestQuery{}
+	hasLat := false
+	hasLng := false
 
-	if err := json.NewDecoder(r.Body).Decode(&query); err != nil {
-		lat, _ := strconv.ParseFloat(r.URL.Query().Get("lat"), 64)
-		lng, _ := strconv.ParseFloat(r.URL.Query().Get("lng"), 64)
-		k, _ := strconv.Atoi(r.URL.Query().Get("k"))
-		maxRadius, _ := strconv.ParseFloat(r.URL.Query().Get("max_radius_km"), 64)
-
-		query = service.NearestQuery{
-			Lat:         lat,
-			Lng:         lng,
-			K:           k,
-			MaxRadiusKm: maxRadius,
+	if r.Method == http.MethodPost {
+		type nearestReq struct {
+			Lat         *float64 `json:"lat"`
+			Lng         *float64 `json:"lng"`
+			K           *int     `json:"k"`
+			MaxRadiusKm *float64 `json:"max_radius_km"`
+		}
+		var req nearestReq
+		if err := json.NewDecoder(r.Body).Decode(&req); err == nil {
+			if req.Lat != nil {
+				query.Lat = *req.Lat
+				hasLat = true
+			}
+			if req.Lng != nil {
+				query.Lng = *req.Lng
+				hasLng = true
+			}
+			if req.K != nil {
+				query.K = *req.K
+			}
+			if req.MaxRadiusKm != nil {
+				query.MaxRadiusKm = *req.MaxRadiusKm
+			}
 		}
 	}
 
-	if query.Lat == 0 && query.Lng == 0 {
+	if !hasLat {
+		if v := r.URL.Query().Get("lat"); v != "" {
+			if f, err := strconv.ParseFloat(v, 64); err == nil {
+				query.Lat = f
+				hasLat = true
+			}
+		}
+	}
+	if !hasLng {
+		if v := r.URL.Query().Get("lng"); v != "" {
+			if f, err := strconv.ParseFloat(v, 64); err == nil {
+				query.Lng = f
+				hasLng = true
+			}
+		}
+	}
+	if query.K == 0 {
+		if v := r.URL.Query().Get("k"); v != "" {
+			query.K, _ = strconv.Atoi(v)
+		}
+	}
+	if query.MaxRadiusKm == 0 {
+		if v := r.URL.Query().Get("max_radius_km"); v != "" {
+			query.MaxRadiusKm, _ = strconv.ParseFloat(v, 64)
+		}
+	}
+
+	if !hasLat || !hasLng {
 		writeError(w, http.StatusBadRequest, "lat and lng are required")
 		return
 	}

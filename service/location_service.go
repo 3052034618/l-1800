@@ -108,6 +108,12 @@ func (s *LocationService) UpdateLocation(loc *Location) error {
 	if loc == nil || loc.ID == "" {
 		return fmt.Errorf("location and id cannot be nil")
 	}
+	if loc.Lat < -90 || loc.Lat > 90 {
+		return fmt.Errorf("latitude must be between -90 and 90, got %f", loc.Lat)
+	}
+	if loc.Lng < -180 || loc.Lng > 180 {
+		return fmt.Errorf("longitude must be between -180 and 180, got %f", loc.Lng)
+	}
 
 	if loc.UpdatedAt == 0 {
 		loc.UpdatedAt = time.Now().UnixNano()
